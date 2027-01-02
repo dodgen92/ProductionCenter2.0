@@ -4,8 +4,11 @@
 
 Widgets on this PC (the Fact Gnome, the translator, the orc, end credits) read one local feed from this server. The server connects out to Twitch EventSub over a WebSocket. Twitch does not call back into this PC.
 
-> 📸 **Demo:** _GIF or screenshot coming soon_
-> <!-- Drop a GIF of a redemption firing on stream here, e.g. ![Demo](docs/demo.gif) -->
+> 📸 **Demo** (mocked data)
+>
+> [![Production Center demo preview](docs/media/production-center-preview.gif)](docs/media/production-center-demo.mp4)
+>
+> [Watch the full demo (24s)](docs/media/production-center-demo.mp4)
 
 ---
 
@@ -68,6 +71,7 @@ voice_lines/orc/       Fallback orc lines when a clip has no rank. Ranked lines 
 CameraFilters/         Random filter picker, clear script, AutoHotkey filter hotkeys
 sheetripper.py         Utility: cut card sheets into single card images
 unsubscribe.py         Utility: remove EventSub subscriptions (WebSocket or old webhook)
+docs/media/            Demo GIF and 24-second video (mocked data)
 tests/                 Example pytest tests and a short guide
 ```
 
@@ -116,7 +120,7 @@ Play a Clip does **not** use that user token. It uses an app token from `clips.p
 5. Leave `EVENTSUB_WS_URL` blank for real Twitch. Set it only when you point the client at the Twitch CLI mock (see below).
 6. Create the channel point rewards in the Creator Dashboard (table above). Titles for the old rewards must match exactly. **Play a Clip** ignores case.
 7. Ranked orc lines ship in `widgets/orc-clip/audio/` (`lines.js` holds the words and timing). `voice_lines/orc/` is only the fallback for a clip with no rank. With zero fallback files the clip event is still published and `voice_line` is empty. The clip event also includes `reward` (the channel-point title) so a widget can filter on `?reward=`.
-8. Widgets now live in the `widgets/` folder in this repo. Delete `WIDGETS_DIR` from `.env`, or leave it blank, to serve those. Keep the old line only if you still want the Desktop folder (`C:\Users\tyler\Desktop\Stream-Widgets`) instead.
+8. Widgets now live in the `widgets/` folder in this repo. Delete `WIDGETS_DIR` from `.env`, or leave it blank, to serve those. Set `WIDGETS_DIR` only if your widgets live in a different folder.
 9. Run `pip install -r requirements.txt` again so `yt-dlp` is installed. Play a Clip uses it to save mp4 files. Optional: `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` for `/tts?engine=eleven`. Optional: `DEEPL_API_KEY` as the last translation fallback. Optional: add lines to `banned_words.txt`.
 
 `/translate` tries, in order: Google's free `translate.googleapis.com` `client=gtx` endpoint (no key), then [MyMemory](https://mymemory.translated.net/) (no key), then DeepL only if `DEEPL_API_KEY` is set. The Google endpoint is unofficial. It can change or rate-limit, which is why the fallbacks exist.
@@ -151,6 +155,8 @@ Names in `.env.example`:
 | `ELEVENLABS_API_KEY` / `ELEVENLABS_VOICE_ID` | No | Paid TTS. Blank uses edge-tts. |
 | `DEEPL_API_KEY` | No | Last translation engine. Blank skips DeepL. |
 | `WIDGETS_DIR` | No | Override for the widgets folder. Blank serves `widgets/` in this repo. Set it only to use a different folder. |
+| `POKEMON_CARDS_DIR` | No | Folder of ripped Pokémon card images. Blank uses `Downloads/PokemonCards` in your user home. |
+| `POKEMON_CATCHES_FILE` | No | Saved per-viewer collections. Blank uses `pokemon_catches.json` in this project folder. |
 | `GEMINI_API_KEY` | For Benito and Ask the Monk | Same key Benito already uses. The monk returns a canned saying if it is blank. |
 | `COUNSEL_MODEL` | No | Blank means `gemini-2.5-flash-lite`. |
 | `COUNSEL_USER_COOLDOWN` | No | Seconds between Gemini answers for one viewer. Blank means 60. |
