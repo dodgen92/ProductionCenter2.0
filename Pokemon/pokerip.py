@@ -14,14 +14,34 @@ from dotenv import load_dotenv
 # CONFIG
 # =========================
 
-CARD_FOLDER = Path(r"C:\Users\tyler\Downloads\PokemonCards")
-COLLECTION_FILE = Path(
-    r"C:\Users\tyler\Desktop\ProductionCenter2.0\pokemon_catches.json"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(dotenv_path=PROJECT_ROOT / ".env")
+
+
+def _configured_path(env_name, default):
+    """Blank env value keeps the default. A relative path is inside this project."""
+
+    raw = (os.getenv(env_name) or "").strip()
+    if not raw:
+        return default
+    path = Path(raw).expanduser()
+    if not path.is_absolute():
+        path = PROJECT_ROOT / path
+    return path
+
+
+# Blank POKEMON_CARDS_DIR keeps ~/Downloads/PokemonCards.
+CARD_FOLDER = _configured_path(
+    "POKEMON_CARDS_DIR",
+    Path.home() / "Downloads" / "PokemonCards",
+)
+# Blank POKEMON_CATCHES_FILE keeps pokemon_catches.json in this project folder.
+COLLECTION_FILE = _configured_path(
+    "POKEMON_CATCHES_FILE",
+    PROJECT_ROOT / "pokemon_catches.json",
 )
 
 TOTAL_POKEMON = 151
-
-load_dotenv()
 
 OBS_HOST = os.getenv("OBS_HOST")
 # Leave the port empty until a card is actually shown. int(None) would crash

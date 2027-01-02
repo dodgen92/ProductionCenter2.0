@@ -1,8 +1,32 @@
-from PIL import Image
+import os
 from pathlib import Path
 
-OUTPUT_FOLDER = Path(r"C:\Users\tyler\Downloads\PokemonCards")
-INPUT_FOLDER = Path(r"C:\Users\tyler\Downloads\PokemonCards")
+from dotenv import load_dotenv
+from PIL import Image
+
+PROJECT_ROOT = Path(__file__).resolve().parent
+load_dotenv(dotenv_path=PROJECT_ROOT / ".env")
+
+
+def _configured_path(env_name, default):
+    """Blank env value keeps the default. A relative path is inside this project."""
+
+    raw = (os.getenv(env_name) or "").strip()
+    if not raw:
+        return default
+    path = Path(raw).expanduser()
+    if not path.is_absolute():
+        path = PROJECT_ROOT / path
+    return path
+
+
+# Blank POKEMON_CARDS_DIR keeps ~/Downloads/PokemonCards.
+_cards_dir = _configured_path(
+    "POKEMON_CARDS_DIR",
+    Path.home() / "Downloads" / "PokemonCards",
+)
+OUTPUT_FOLDER = _cards_dir
+INPUT_FOLDER = _cards_dir
 
 # Change these to match your sheets
 COLUMNS = 4

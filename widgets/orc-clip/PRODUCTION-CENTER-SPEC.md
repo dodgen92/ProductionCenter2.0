@@ -13,7 +13,7 @@ The clip event shape you proposed is fine as is:
 ## NEW (required): static widget route
 Twitch clip embeds refuse to play in `file://` pages (tested). The widget must be loaded from `http://localhost:5000`.
 
-    GET /widgets/<path:p>   -> send_from_directory(r"C:\Users\tyler\Desktop\Stream-Widgets", p)
+    GET /widgets/<path:p>   -> send_from_directory(<path-to-repo>/widgets, p)
 
 - Use `flask.send_from_directory` (or `safe_join`) so `..` traversal is impossible. Directory listing is not needed.
 - Correct MIME types are needed for .html/.css/.js/.png/.webp/.mp3/.ttf (Flask's defaults are fine).
@@ -22,7 +22,7 @@ Twitch clip embeds refuse to play in `file://` pages (tested). The widget must b
 
 Flask sketch:
 ```python
-WIDGETS_DIR = r"C:\Users\tyler\Desktop\Stream-Widgets"
+WIDGETS_DIR = <path-to-repo>/widgets
 @app.route("/widgets/<path:p>")
 def widgets(p):
     r = send_from_directory(WIDGETS_DIR, p)
