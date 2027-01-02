@@ -10,6 +10,8 @@ Widgets on this PC (the Fact Gnome, the translator, the orc, end credits) read o
 >
 > [Watch the full demo (24s)](docs/media/production-center-demo.mp4)
 
+> **Yes, the art is AI-generated. Don't @ me, I will clap back. I'm not an artist.**
+
 ---
 
 ## ✨ What it does
