@@ -1,8 +1,8 @@
 # 🎬 Production Center
 
-**A live-stream control room that lets Twitch chat run the show.** Viewers spend channel points, and Production Center reacts in real time: it flips camera filters, rips animated Pokémon cards onto the screen, starts or stops automatic clipping that posts highlights straight to Discord, and can roll a downloaded Twitch clip with an orc voice line.
+**A live-stream control room that lets Twitch chat run the show.** Viewers spend channel points, and Production Center reacts in real time: camera filters, Pokémon card pulls, clip playback, translations, gnome facts, monk advice, and auto-clipping that posts highlights to Discord.
 
-Widgets on this PC (the Fact Gnome, the translator, the orc, end credits) read one local feed from this server. The server connects out to Twitch EventSub over a WebSocket. Twitch does not call back into this PC.
+Widgets on this PC read one local feed from this server. The server connects out to Twitch EventSub over a WebSocket. Twitch does not call back into this PC.
 
 > 📸 **Demo** (mocked data)
 >
@@ -16,19 +16,59 @@ Widgets on this PC (the Fact Gnome, the translator, the orc, end credits) read o
 
 ## ✨ What it does
 
-| Channel point reward | What happens on stream |
-|---|---|
-| **Add Camera Filter** | Applies a random camera filter (via AutoHotkey hotkeys), then clears it after 3 minutes. |
-| **Rip a Vintage Pokémon Card** | Pulls a random Gen 1 card the viewer hasn't caught yet, slides it across the screen with an eased OBS animation, and shows their progress toward all 151. Each viewer's collection is saved. |
-| **Start** / **Stop** | Starts or stops an auto-clipping loop that creates Twitch clips on a timer and posts each one to a Discord channel. |
-| **Play a Clip** | Plays a random mp4 from the local clip library (top 10 World of Warcraft clips plus the top 5 clips across Twitch, downloaded when the server starts). The orc speaks the recorded line for that clip's place in the list (WoW #1, Twitch #3, and so on). `voice_lines/orc/` is only used when a clip has no matching line. The orc widget gets a `clip` event. If the library is empty, it falls back to a Twitch embed of a top WoW clip and still sends that clip's place in the list. The title match ignores case. Rename it with `CLIP_REWARD_TITLE` if you want. |
-| **Translate to English** / **Translate from English** | Not handled inside the reward `if` chain. Every redemption is published on `/events` (including the viewer's text). The translator widget sees those and calls `/translate` and `/tts`. Create both rewards with "Require viewer to enter text" turned on. |
+### Channel points and viewer play
 
-Follows, subs, resubs, gifted subs, and cheers are published on the same feed and collected for the end-credits roll.
+| Feature | What happens on stream |
+|---|---|
+| **Camera roulette** | **Add Camera Filter** fires a random AutoHotkey camera look, then clears it after 3 minutes. |
+| **Pokémon card rip** | **Rip a Vintage Pokemon Card** pulls a Gen 1 card that viewer has not caught yet, slides it across OBS, and saves their progress toward all 151. |
+| **Clip vault** | **Start** / **Stop** run or halt an auto-clipping loop that makes Twitch clips on a timer. |
+| **Orc clip drop** | **Play a Clip** rolls a downloaded mp4 from the local library. The orc speaks the ranked line for that clip. Rename the reward with `CLIP_REWARD_TITLE` if you want. |
+| **Live translator** | **Translate to English** / **Translate from English** send the viewer's text to the night elf, who translates it and reads it out loud. Both rewards need viewer text. |
+| **Gnome fact** | **Gnome Fact** pops the Fact Gnome up with a local WoW fact and a spoken line. No AI call. |
+| **Ask the monk** | **Ask the Monk** lets a viewer type a question. The pandaren answers out loud. Needs viewer text. |
+
+Older reward titles must match exactly. **Play a Clip**, **Gnome Fact**, **Ask the Monk**, and the translate rewards ignore case.
+
+### Alerts, chat, and scenes
+
+| Feature | What happens on stream |
+|---|---|
+| **Paladin alerts** | Follows, subs, resubs, gifted subs, cheers, and raids get a voiced Forsaken paladin alert. |
+| **Cam frame XP** | A WoW-style webcam frame levels up from follows, subs, bits, raids, and optional chat. |
+| **WoW chat overlay** | Twitch chat is drawn as in-game chat, with rank colors and optional bot/command hiding. |
+| **End credits** | Subs, gifts, bits, and follows from the current roll crawl like movie credits. |
+| **Tavern scenes** | Starting Soon, Be Right Back, and End screens share one tavern look, ambience, and optional BRB shorts. |
+
+Follows, subs, resubs, gifted subs, cheers, and raids are published on the same `/events` feed the widgets poll.
+
+### Stream automation
+
+| Feature | What it does |
+|---|---|
+| **EventSub socket** | This PC holds one Twitch WebSocket. Redemptions and alerts arrive as they happen. No public callback URL. |
+| **Local clip library** | On startup the server downloads the day's top WoW clips and a small site-wide top list, then plays them from disk. |
+| **Word filter** | `banned_words.txt` stars out whole words in redemption text, translation, and TTS. |
+| **Local-only server** | Flask listens on `127.0.0.1:5000`. Forwarded or off-box requests get 403. |
+
+### AI and voice
+
+| Feature | What it does |
+|---|---|
+| **Monk counsel** | Gemini answers Ask the Monk. The key stays on the server. A blocked word, cooldown, daily cap, or API error returns a canned saying. |
+| **Benito** | Hold F8, speak, and Benito drafts a WoW `/s` and `/e` scene. You review it before it is typed into the game. |
+| **Neural TTS** | Widgets speak through free edge-tts. ElevenLabs is optional. Lines are cached on disk. |
+| **Gnome voice pack** | Shipped Kokoro mp3s cover the current facts. Live `/tts` is the fallback. |
+
+### Discord
+
+| Feature | What it does |
+|---|---|
+| **Clip webhook** | Each auto-clip is posted to Discord as a Twitch clip link. |
 
 ## 🧠 Why it's interesting
 
-Production Center ties **five separate systems** together into one real-time pipeline:
+Production Center ties Twitch, OBS, the desktop, Discord, widgets, and optional AI into one real-time pipeline:
 
 ```mermaid
 flowchart LR
@@ -36,8 +76,10 @@ flowchart LR
     T -->|WebSocket| F[Flask server on this PC]
     F --> O[OBS WebSocket<br/>scene animations]
     F --> A[AutoHotkey<br/>camera filters]
-    F --> H[Twitch Helix API<br/>clip creation]
+    F --> H[Twitch Helix API<br/>clips]
     H --> D[Discord webhook]
+    F --> W[OBS browser widgets]
+    F --> G[Gemini<br/>monk and Benito]
 ```
 
 - **Event-driven:** This PC opens one WebSocket to Twitch. Events arrive the moment they happen. There is no polling for redemptions, and no public URL.
@@ -49,9 +91,11 @@ flowchart LR
 ## 🛠️ Tech used
 
 - **Python 3** with **Flask** (local server on `127.0.0.1:5000`)
-- **Twitch EventSub WebSocket** via `websocket-client` (redemptions, follows, subs, cheers) and **Twitch Helix API** (subscriptions and clips)
+- **Twitch EventSub WebSocket** via `websocket-client` (redemptions, follows, subs, cheers, raids) and **Twitch Helix API** (subscriptions and clips)
 - **OBS WebSocket v5** via `obsws-python` (scene item animation and text updates)
+- **HTML / CSS / JS widgets** served at `/widgets/` for OBS browser sources
 - **edge-tts** (free neural voices for widgets). ElevenLabs is optional.
+- **Gemini** (`google-genai` for Benito, Gemini HTTP for Ask the Monk)
 - **yt-dlp** (downloads Twitch clips as mp4 files for Play a Clip)
 - **AutoHotkey** (camera filter hotkeys)
 - **Discord webhooks** (clip notifications)
@@ -120,7 +164,7 @@ Play a Clip does **not** use that user token. It uses an app token from `clips.p
 3. Set `TWITCH_CLIENT_SECRET` to the app client secret. `clips.py` reads that for Play a Clip. If you leave it blank, `clips.py` still falls back to `SECRET`. Keep `SECRET` when that fallback is the client secret you still use.
 4. `TWITCH_OAUTH_TOKEN` must be a **user** token for your channel with all four scopes above. An app token will not create the WebSocket subscriptions. A token that only has `channel:read:redemptions` will keep redemptions working and Twitch will reject the other subscriptions (the server prints the error and keeps going).
 5. Leave `EVENTSUB_WS_URL` blank for real Twitch. Set it only when you point the client at the Twitch CLI mock (see below).
-6. Create the channel point rewards in the Creator Dashboard (table above). Titles for the old rewards must match exactly. **Play a Clip** ignores case.
+6. Create the channel point rewards in the Creator Dashboard (feature list above). Titles for the old rewards must match exactly. **Play a Clip**, **Gnome Fact**, **Ask the Monk**, and the translate rewards ignore case.
 7. Ranked orc lines ship in `widgets/orc-clip/audio/` (`lines.js` holds the words and timing). `voice_lines/orc/` is only the fallback for a clip with no rank. With zero fallback files the clip event is still published and `voice_line` is empty. The clip event also includes `reward` (the channel-point title) so a widget can filter on `?reward=`.
 8. Widgets now live in the `widgets/` folder in this repo. Delete `WIDGETS_DIR` from `.env`, or leave it blank, to serve those. Set `WIDGETS_DIR` only if your widgets live in a different folder.
 9. Run `pip install -r requirements.txt` again so `yt-dlp` is installed. Play a Clip uses it to save mp4 files. Optional: `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` for `/tts?engine=eleven`. Optional: `DEEPL_API_KEY` as the last translation fallback. Optional: add lines to `banned_words.txt`.
