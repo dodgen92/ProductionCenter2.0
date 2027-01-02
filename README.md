@@ -30,11 +30,10 @@ Widgets on this PC read one local feed from this server. The server connects out
 
 Older reward titles must match exactly. **Play a Clip**, **Gnome Fact**, **Ask the Monk**, and the translate rewards ignore case.
 
-### Alerts, chat, and scenes
+### Chat, overlays, and scenes
 
 | Feature | What happens on stream |
 |---|---|
-| **Paladin alerts** | Follows, subs, resubs, gifted subs, cheers, and raids get a voiced Forsaken paladin alert. |
 | **Cam frame XP** | A WoW-style webcam frame levels up from follows, subs, bits, raids, and optional chat. |
 | **WoW chat overlay** | Twitch chat is drawn as in-game chat, with rank colors and optional bot/command hiding. |
 | **End credits** | Subs, gifts, bits, and follows from the current roll crawl like movie credits. |
@@ -56,7 +55,6 @@ Follows, subs, resubs, gifted subs, cheers, and raids are published on the same 
 | Feature | What it does |
 |---|---|
 | **Monk counsel** | Gemini answers Ask the Monk. The key stays on the server. A blocked word, cooldown, daily cap, or API error returns a canned saying. |
-| **Benito** | Hold F8, speak, and Benito drafts a WoW `/s` and `/e` scene. You review it before it is typed into the game. |
 | **Neural TTS** | Widgets speak through free edge-tts. ElevenLabs is optional. Lines are cached on disk. |
 | **Gnome voice pack** | Shipped Kokoro mp3s cover the current facts. Live `/tts` is the fallback. |
 
@@ -79,7 +77,7 @@ flowchart LR
     F --> H[Twitch Helix API<br/>clips]
     H --> D[Discord webhook]
     F --> W[OBS browser widgets]
-    F --> G[Gemini<br/>monk and Benito]
+    F --> G[Gemini<br/>Ask the Monk]
 ```
 
 - **Event-driven:** This PC opens one WebSocket to Twitch. Events arrive the moment they happen. There is no polling for redemptions, and no public URL.
@@ -95,7 +93,7 @@ flowchart LR
 - **OBS WebSocket v5** via `obsws-python` (scene item animation and text updates)
 - **HTML / CSS / JS widgets** served at `/widgets/` for OBS browser sources
 - **edge-tts** (free neural voices for widgets). ElevenLabs is optional.
-- **Gemini** (`google-genai` for Benito, Gemini HTTP for Ask the Monk)
+- **Gemini** (Ask the Monk)
 - **yt-dlp** (downloads Twitch clips as mp4 files for Play a Clip)
 - **AutoHotkey** (camera filter hotkeys)
 - **Discord webhooks** (clip notifications)
